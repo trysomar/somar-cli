@@ -1,14 +1,29 @@
 {
-  "name": "somar",
-  "version": "0.1.0",
-  "description": "Set up Somar product analytics in your app — one command. Detects your framework, installs the SDK, writes the events, builds the dashboards.",
+  "name": "@somar/cli",
+  "version": "0.4.0",
+  "description": "Set up Somar product analytics in your app \u2014 one command. Detects your framework, installs the SDK, writes the events, builds the dashboards.",
   "license": "MIT",
   "type": "module",
-  "bin": { "somar": "./src/index.js" },
-  "files": ["src", "README.md"],
-  "keywords": ["somar", "analytics", "product-analytics", "cli", "setup"],
-  "engines": { "node": ">=18" },
-  "publishConfig": { "access": "public" },
+  "bin": {
+    "somar": "./src/index.js"
+  },
+  "files": [
+    "src",
+    "README.md"
+  ],
+  "keywords": [
+    "somar",
+    "analytics",
+    "product-analytics",
+    "cli",
+    "setup"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "test": "node test/run.mjs"
   }
