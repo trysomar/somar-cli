@@ -1,6 +1,6 @@
 // Framework detection.
 //
-// The whole promise of `npx somar` is that the user never answers a question
+// The whole promise of `npx @somar-labs/cli` is that the user never answers a question
 // they shouldn't have to. So detection has to be right far more often than it
 // is convenient — a wrong guess writes init code into a file that never runs,
 // and the customer's first experience of Somar is an empty dashboard.
@@ -115,5 +115,5 @@ export function installCommand(manager, pkg) {
 /** Is this project already instrumented? Re-running must never double-install. */
 export function alreadyInstalled(dir = process.cwd()) {
   const deps = dependenciesOf(readJSON(join(dir, "package.json")));
-  return "@somar/sdk" in deps;
+  return "@somar-labs/sdk" in deps;
 }

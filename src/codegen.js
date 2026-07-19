@@ -5,7 +5,7 @@
 //   1. NEVER put the key in source. It goes in the env file, and the env file
 //      goes in .gitignore. A public key is still a key the customer did not
 //      choose to commit.
-//   2. NEVER write into a file twice. Re-running `npx somar` on an already-
+//   2. NEVER write into a file twice. Re-running `npx @somar-labs/cli` on an already-
 //      instrumented project must be a no-op, not a second init that
 //      double-counts every event.
 
@@ -60,7 +60,7 @@ export function initSnippet(framework, { envVar, events = [] } = {}) {
       return `"use client";
 
 import { useEffect } from "react";
-import somar from "@somar/sdk";
+import somar from "@somar-labs/sdk";
 
 /** Mounted once from the root layout. */
 export function SomarProvider({ children }: { children: React.ReactNode }) {
@@ -76,13 +76,13 @@ ${examples}`;
     case "svelte":
     case "sveltekit":
     case "astro":
-      return `import somar from "@somar/sdk";
+      return `import somar from "@somar-labs/sdk";
 
 somar.init({ apiKey: import.meta.env.${key} });
 ${examples}`;
 
     case "reactnative":
-      return `import somar from "@somar/sdk";
+      return `import somar from "@somar-labs/sdk";
 
 somar.init({ apiKey: process.env.${key} });
 ${examples}`;
@@ -90,7 +90,7 @@ ${examples}`;
     case "remix":
     case "angular":
     case "express":
-      return `import somar from "@somar/sdk";
+      return `import somar from "@somar-labs/sdk";
 
 somar.init({ apiKey: process.env.${key} });
 ${examples}`;

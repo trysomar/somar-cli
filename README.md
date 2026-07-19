@@ -3,7 +3,7 @@
 Product analytics for your app, set up in one command.
 
 ```bash
-npx somar
+npx @somar-labs/cli
 ```
 
 It detects your framework, installs the SDK, writes the init code, puts your
@@ -14,7 +14,7 @@ tracking based on **your** product, and connects your AI client to the data.
 
 ```
 ✓ Next.js (next is in package.json)
-✓ installed @somar/sdk (pnpm)
+✓ installed @somar-labs/sdk (pnpm)
 
   Events to track — read from 34 files, nothing left your machine
     checkout_clicked      — there is a handleCheckout/onCheckout in your code
@@ -32,10 +32,10 @@ tracking based on **your** product, and connects your AI client to the data.
 
 | | |
 |---|---|
-| `npx somar` | detect, install, instrument |
-| `npx somar audit` | what's wrong with the instrumentation you have |
-| `npx somar mcp add` | connect your AI client to your Somar data |
-| `npx somar mcp remove` | disconnect it |
+| `npx @somar-labs/cli` | detect, install, instrument |
+| `npx @somar-labs/cli audit` | what's wrong with the instrumentation you have |
+| `npx @somar-labs/cli mcp add` | connect your AI client to your Somar data |
+| `npx @somar-labs/cli mcp remove` | disconnect it |
 
 ### Options
 

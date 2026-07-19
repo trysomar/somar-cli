@@ -1,5 +1,5 @@
 {
-  "name": "@somar/cli",
+  "name": "@somar-labs/cli",
   "version": "0.4.0",
   "description": "Set up Somar product analytics in your app \u2014 one command. Detects your framework, installs the SDK, writes the events, builds the dashboards.",
   "license": "MIT",

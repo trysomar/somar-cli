@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // somar — set up product analytics in one command.
 //
-//   npx somar                 detect, install, instrument, verify
-//   npx somar audit           what is wrong with the instrumentation you have
-//   npx somar mcp add         connect your AI client to your Somar data
+//   npx @somar-labs/cli                 detect, install, instrument, verify
+//   npx @somar-labs/cli audit           what is wrong with the instrumentation you have
+//   npx @somar-labs/cli mcp add         connect your AI client to your Somar data
 //
 // Design rules, in priority order:
 //   1. Never write a key into source.
@@ -94,14 +94,14 @@ async function setup(args) {
   const manager = detectPackageManager(dir);
   if (detected.lang === "js") {
     if (alreadyInstalled(dir)) {
-      skip("@somar/sdk is already a dependency");
+      skip("@somar-labs/sdk is already a dependency");
     } else if (args.flags["no-install"]) {
-      skip(`skipped install — run ${c.cyan(installCommand(manager, "@somar/sdk"))} yourself`);
+      skip(`skipped install — run ${c.cyan(installCommand(manager, "@somar-labs/sdk"))} yourself`);
     } else {
-      const cmd = installCommand(manager, "@somar/sdk");
+      const cmd = installCommand(manager, "@somar-labs/sdk");
       try {
         execSync(cmd, { cwd: dir, stdio: "ignore" });
-        ok(`installed @somar/sdk ${c.dim(`(${manager})`)}`);
+        ok(`installed @somar-labs/sdk ${c.dim(`(${manager})`)}`);
       } catch {
         warn(`couldn't run ${cmd} — install it yourself and re-run`);
       }
@@ -153,7 +153,7 @@ async function setup(args) {
   console.log(`\n${c.bold("Next")}`);
   console.log(`  1. Import the setup file where your app starts.`);
   if (events.length) console.log(`  2. Uncomment the capture() lines as you wire each one up.`);
-  console.log(`  ${events.length ? 3 : 2}. Run your app — then ${c.cyan("npx somar audit")} to check the instrumentation.\n`);
+  console.log(`  ${events.length ? 3 : 2}. Run your app — then ${c.cyan("npx @somar-labs/cli audit")} to check the instrumentation.\n`);
 }
 
 // ── audit ────────────────────────────────────────────────────────────────────
@@ -210,10 +210,10 @@ async function mcp(args) {
 const HELP = `
 ${c.bold("somar")} — product analytics, set up in one command
 
-  ${c.cyan("npx somar")}                 detect your framework, install the SDK, propose events
-  ${c.cyan("npx somar audit")}           check the instrumentation you already have
-  ${c.cyan("npx somar mcp add")}         connect your AI client to your Somar data
-  ${c.cyan("npx somar mcp remove")}      disconnect it
+  ${c.cyan("npx @somar-labs/cli")}                 detect your framework, install the SDK, propose events
+  ${c.cyan("npx @somar-labs/cli audit")}           check the instrumentation you already have
+  ${c.cyan("npx @somar-labs/cli mcp add")}         connect your AI client to your Somar data
+  ${c.cyan("npx @somar-labs/cli mcp remove")}      disconnect it
 
 Options
   --api-key=somar_pk_…    use this key instead of asking

@@ -130,7 +130,7 @@ group("Audit");
 
 const messy = project("messy", {
   "package.json": JSON.stringify({ dependencies: { react: "18" } }),
-  "src/a.ts": `import somar from "@somar/sdk";
+  "src/a.ts": `import somar from "@somar-labs/sdk";
 somar.capture("$pageview");
 somar.capture("signed_up");
 somar.capture("Checkout Started");
@@ -147,14 +147,14 @@ check("findings carry file:line", messyAudit.findings.some((f) => /:\d+$/.test(f
 
 const bare = project("bare", {
   "package.json": JSON.stringify({ dependencies: { react: "18" } }),
-  "src/a.ts": `import somar from "@somar/sdk";\nsomar.init({ apiKey: "x" });`,
+  "src/a.ts": `import somar from "@somar-labs/sdk";\nsomar.init({ apiKey: "x" });`,
 });
 check("a project with no capture() is reported",
       auditEvents(bare).findings.some((f) => f.rule === "no-events"));
 
 const clean = project("clean", {
   "package.json": JSON.stringify({ dependencies: { react: "18" } }),
-  "src/a.ts": `import somar from "@somar/sdk";
+  "src/a.ts": `import somar from "@somar-labs/sdk";
 somar.capture("signed_up");
 somar.capture("checkout_completed");
 somar.identify("u-1");
@@ -204,7 +204,7 @@ const run = (args, cwd) => {
   } catch (e) { return (e.stdout ?? "") + (e.stderr ?? ""); }
 };
 
-check("--help prints usage", run(["--help"], root).includes("npx somar"));
+check("--help prints the real invocation", run(["--help"], root).includes("npx @somar-labs/cli"));
 check("an unknown command fails clearly", run(["nonsense"], root).includes("unknown command"));
 
 const auditOut = run(["audit"], messy);

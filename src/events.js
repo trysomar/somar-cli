@@ -1,6 +1,6 @@
 // Proposing the event plan.
 //
-// This is the part that makes `npx somar` worth running rather than pasting a
+// This is the part that makes `npx @somar-labs/cli` worth running rather than pasting a
 // script tag: the first screen after install should have data shaped like the
 // product, not an empty "no events yet".
 //
