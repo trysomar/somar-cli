@@ -1,0 +1,76 @@
+// `somar mcp add` — install the Somar MCP server into whichever AI client the
+// developer actually uses.
+//
+// Installed DURING setup, not sold separately: the agent that just wrote the
+// instrumentation should be able to query the data it produced, in the same
+// session. That is the whole point.
+//
+// The key goes in the client's own config, which lives outside the repo — so
+// it is never at risk of being committed.
+
+import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+
+export const MCP_URL = "https://mcp.somar.app/mcp";
+
+/** Where each supported client keeps its MCP config. */
+export function clientTargets(home = homedir()) {
+  return [
+    { id: "claude-code",    label: "Claude Code",    path: join(home, ".claude.json") },
+    { id: "claude-desktop", label: "Claude Desktop",
+      path: join(home, "Library/Application Support/Claude/claude_desktop_config.json") },
+    { id: "cursor",         label: "Cursor",         path: join(home, ".cursor/mcp.json") },
+    { id: "windsurf",       label: "Windsurf",
+      path: join(home, ".codeium/windsurf/mcp_config.json") },
+    { id: "vscode",         label: "VS Code",        path: join(home, ".vscode/mcp.json") },
+  ];
+}
+
+/** Which of them are actually present on this machine. */
+export function installedClients(home = homedir()) {
+  return clientTargets(home).filter((c) => existsSync(c.path) || existsSync(dirname(c.path)));
+}
+
+export function serverEntry(apiKey) {
+  return {
+    url: MCP_URL,
+    headers: { Authorization: `Bearer ${apiKey}` },
+  };
+}
+
+/**
+ * Merge our server into an existing config without disturbing anything else.
+ * Returns what happened — a config we could not parse is reported, never
+ * overwritten, because clobbering someone's MCP setup is unforgivable.
+ */
+export function addToConfig(path, apiKey, { name = "somar" } = {}) {
+  let config = {};
+  if (existsSync(path)) {
+    const raw = readFileSync(path, "utf8");
+    if (raw.trim()) {
+      try {
+        config = JSON.parse(raw);
+      } catch {
+        return { ok: false, reason: "existing config is not valid JSON — left untouched" };
+      }
+    }
+  }
+  config.mcpServers = config.mcpServers ?? {};
+  const existed = name in config.mcpServers;
+  config.mcpServers[name] = serverEntry(apiKey);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, JSON.stringify(config, null, 2) + "\n");
+  return { ok: true, updated: existed };
+}
+
+export function removeFromConfig(path, { name = "somar" } = {}) {
+  if (!existsSync(path)) return { ok: false, reason: "no config" };
+  let config;
+  try { config = JSON.parse(readFileSync(path, "utf8") || "{}"); }
+  catch { return { ok: false, reason: "existing config is not valid JSON — left untouched" }; }
+  if (!config.mcpServers?.[name]) return { ok: false, reason: "not installed" };
+  delete config.mcpServers[name];
+  writeFileSync(path, JSON.stringify(config, null, 2) + "\n");
+  return { ok: true };
+}
