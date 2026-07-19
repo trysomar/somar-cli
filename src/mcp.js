@@ -12,7 +12,8 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
-export const MCP_URL = "https://mcp.somar.app/mcp";
+export const MCP_URL =
+  "https://dkdrkjndprldmthdkxxk.supabase.co/functions/v1/somar-mcp";
 
 /** Where each supported client keeps its MCP config. */
 export function clientTargets(home = homedir()) {
