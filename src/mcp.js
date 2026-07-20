@@ -33,10 +33,13 @@ export function installedClients(home = homedir()) {
   return clientTargets(home).filter((c) => existsSync(c.path) || existsSync(dirname(c.path)));
 }
 
-export function serverEntry(apiKey) {
+/** A read token, NOT the publishable ingest key. */
+export const ACCESS_TOKEN_RE = /^somar_sk_[0-9a-f]{64}$/;
+
+export function serverEntry(accessToken) {
   return {
     url: MCP_URL,
-    headers: { Authorization: `Bearer ${apiKey}` },
+    headers: { Authorization: `Bearer ${accessToken}` },
   };
 }
 

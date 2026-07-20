@@ -26,7 +26,7 @@ import {
 } from "./codegen.js";
 import { productSignals, proposeEvents } from "./events.js";
 import { auditEvents } from "./audit.js";
-import { installedClients, addToConfig, removeFromConfig, MCP_URL } from "./mcp.js";
+import { installedClients, addToConfig, removeFromConfig, MCP_URL, ACCESS_TOKEN_RE } from "./mcp.js";
 
 const c = {
   bold: (s) => `\x1b[1m${s}\x1b[0m`,
@@ -140,14 +140,12 @@ async function setup(args) {
 
   // 6. MCP, in the same run — the agent that wrote this should be able to
   //    query what it produces.
-  if (apiKey && !args.flags["no-mcp"]) {
-    const clients = installedClients();
-    for (const client of clients) {
-      const r = addToConfig(client.path, apiKey);
-      if (r.ok) ok(`connected ${c.bold(client.label)} to your Somar data`);
-      else skip(`${client.label}: ${r.reason}`);
-    }
-    if (!clients.length) skip("no AI client found to connect");
+  // MCP needs a READ token (somar_sk_), and the key used for setup is the
+  // publishable ingest key, which is write-only by design. Installing it here
+  // would write a config that authenticates against nothing — which is exactly
+  // what shipped before. Point at the real step instead.
+  if (apiKey && !args.flags["no-mcp"] && installedClients().length) {
+    skip(`to let your AI read this data, run ${c.cyan("npx @somar-labs/cli mcp add")} with an access token from Somar (Settings \u203a Access tokens)`);
   }
 
   console.log(`\n${c.bold("Next")}`);
@@ -188,9 +186,24 @@ async function mcp(args) {
     }
     return;
   }
-  let apiKey = args.flags["api-key"] ? String(args.flags["api-key"]) : process.env.SOMAR_KEY ?? "";
-  if (!apiKey) apiKey = await ask(`  ${c.bold("Project key")}: `);
-  if (!apiKey) { fail("a key is required"); process.exitCode = 1; return; }
+  let token = args.flags["token"] ? String(args.flags["token"]) : process.env.SOMAR_ACCESS_TOKEN ?? "";
+  if (!token) {
+    token = await ask(`  ${c.bold("Access token")} ${c.dim("(somar_sk_\u2026 from Settings \u203a Access tokens)")}: `);
+  }
+  if (!token) { fail("an access token is required"); process.exitCode = 1; return; }
+  // Refused rather than written: an ingest key here produces a config that
+  // looks installed and fails on every call.
+  if (/^somar_pk_/.test(token)) {
+    fail("that is your publishable ingest key, which is write-only and cannot read your data.\n     Create a read token in Somar under Settings \u203a Access tokens.");
+    process.exitCode = 1;
+    return;
+  }
+  if (!ACCESS_TOKEN_RE.test(token)) {
+    fail("that does not look like an access token (expected somar_sk_ followed by 64 hex characters)");
+    process.exitCode = 1;
+    return;
+  }
+  const apiKey = token;
 
   const clients = installedClients();
   if (!clients.length) {

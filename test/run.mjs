@@ -231,7 +231,25 @@ const badKey = run(["setup", "--api-key=nope", "--no-install", "--no-mcp"], setu
 check("a malformed key is rejected before anything is written",
       badKey.includes("doesn't look like a project key"));
 
+// ── The MCP credential must be a READ token ────────────────────────────────
+// Installing the publishable ingest key here is what shipped before: the
+// config looked installed and failed on every call, because the ingest key is
+// write-only. Refusing it by name is the difference between a clear error and
+// an afternoon of debugging.
+{
+  const pk = "somar_pk_" + "a".repeat(48);
+  const out = run(["mcp", "add", "--token=" + pk], root);
+  check("an ingest key is refused as an MCP credential",
+        /write-only|Access tokens/i.test(out), out.slice(0, 160));
+
+  const junk = run(["mcp", "add", "--token=hello"], root);
+  check("a malformed access token is refused",
+        /does not look like an access token/i.test(junk), junk.slice(0, 160));
+}
+
 rmSync(root, { recursive: true, force: true });
+
+
 console.log(failures === 0
   ? "\n✅ CLI VERIFIED — detection, codegen, audit and MCP all behave.\n"
   : `\n❌ ${failures} CLI check(s) failed.\n`);
