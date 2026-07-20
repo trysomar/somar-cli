@@ -36,6 +36,10 @@ export function installedClients(home = homedir()) {
 /** A read token, NOT the publishable ingest key. */
 export const ACCESS_TOKEN_RE = /^somar_sk_[0-9a-f]{64}$/;
 
+function isPlainObject(v) {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
 export function serverEntry(accessToken) {
   return {
     url: MCP_URL,
@@ -60,7 +64,18 @@ export function addToConfig(path, apiKey, { name = "somar" } = {}) {
       }
     }
   }
-  config.mcpServers = config.mcpServers ?? {};
+  // Claude Desktop ships `"mcpServers": []` — an ARRAY, not an object. Setting
+  // a named property on an array works in JS and is then silently dropped by
+  // JSON.stringify, so the old `?? {}` wrote the file back unchanged and
+  // reported success. The entry never existed and nothing said so.
+  if (!isPlainObject(config.mcpServers)) {
+    // An array with entries would be a shape we do not understand; refuse
+    // rather than discard whatever is in it.
+    if (Array.isArray(config.mcpServers) && config.mcpServers.length > 0) {
+      return { ok: false, reason: "mcpServers is a non-empty array, which we don't recognise — left untouched" };
+    }
+    config.mcpServers = {};
+  }
   const existed = name in config.mcpServers;
   config.mcpServers[name] = serverEntry(apiKey);
   mkdirSync(dirname(path), { recursive: true });

@@ -247,6 +247,30 @@ check("a malformed key is rejected before anything is written",
         /does not look like an access token/i.test(junk), junk.slice(0, 160));
 }
 
+
+// ── An empty `mcpServers: []` must not swallow the entry ───────────────────
+// Claude Desktop ships the key as an ARRAY. Assigning a named property to an
+// array works, then JSON.stringify drops it — so the CLI wrote the file back
+// unchanged and said "connected". Found on a real machine, not in a test.
+{
+  const dir = mkdtempSync(join(tmpdir(), "somar-arr-"));
+  const cfg = join(dir, "claude_desktop_config.json");
+  writeFileSync(cfg, JSON.stringify({ mcpServers: [], preferences: { keep: "me" } }, null, 2));
+  const r = addToConfig(cfg, "somar_sk_" + "a".repeat(64));
+  const after = JSON.parse(readFileSync(cfg, "utf8"));
+  check("an array mcpServers is converted, not silently dropped",
+        r.ok === true && after.mcpServers?.somar?.url !== undefined,
+        JSON.stringify(after.mcpServers));
+  check("unrelated keys survive the conversion", after.preferences?.keep === "me");
+
+  // A NON-EMPTY array is a shape we do not understand; refusing beats
+  // discarding whatever a user had there.
+  const cfg2 = join(dir, "weird.json");
+  writeFileSync(cfg2, JSON.stringify({ mcpServers: [{ something: 1 }] }));
+  const r2 = addToConfig(cfg2, "somar_sk_" + "a".repeat(64));
+  check("a non-empty array is refused rather than discarded", r2.ok === false, r2.reason);
+}
+
 rmSync(root, { recursive: true, force: true });
 
 
