@@ -174,7 +174,7 @@ const cfg = join(cfgDir, "client.json");
 writeFileSync(cfg, JSON.stringify({ mcpServers: { other: { url: "https://other" } }, theme: "dark" }));
 const added = addToConfig(cfg, KEY);
 const parsed = JSON.parse(readFileSync(cfg, "utf8"));
-check("our server is added", parsed.mcpServers.somar?.headers?.Authorization === `Bearer ${KEY}`);
+check("our server is added", parsed.mcpServers.Somar?.headers?.Authorization === `Bearer ${KEY}`);
 check("other servers are preserved", parsed.mcpServers.other?.url === "https://other");
 check("unrelated settings are preserved", parsed.theme === "dark");
 check("adding twice updates rather than duplicating", addToConfig(cfg, KEY).updated === true);
@@ -187,7 +187,7 @@ check("the corrupt file is left exactly as it was",
       readFileSync(broken, "utf8") === "{ this is not json");
 
 check("remove takes it out", removeFromConfig(cfg).ok === true &&
-      !JSON.parse(readFileSync(cfg, "utf8")).mcpServers.somar);
+      !JSON.parse(readFileSync(cfg, "utf8")).mcpServers.Somar);
 
 // ── The command itself ───────────────────────────────────────────────────────
 group("The real command");
@@ -259,7 +259,7 @@ check("a malformed key is rejected before anything is written",
   const r = addToConfig(cfg, "somar_sk_" + "a".repeat(64));
   const after = JSON.parse(readFileSync(cfg, "utf8"));
   check("an array mcpServers is converted, not silently dropped",
-        r.ok === true && after.mcpServers?.somar?.url !== undefined,
+        r.ok === true && after.mcpServers?.Somar?.url !== undefined,
         JSON.stringify(after.mcpServers));
   check("unrelated keys survive the conversion", after.preferences?.keep === "me");
 
@@ -283,7 +283,7 @@ check("a malformed key is rejected before anything is written",
   const desktop = join(dir, "claude_desktop_config.json");
   writeFileSync(desktop, "{}");
   addToConfig(desktop, TOKEN, { clientId: "claude-desktop" });
-  const d = JSON.parse(readFileSync(desktop, "utf8")).mcpServers.somar;
+  const d = JSON.parse(readFileSync(desktop, "utf8")).mcpServers.Somar;
   check("Claude Desktop gets a stdio command, not a url",
         d.command === "npx" && d.url === undefined, JSON.stringify(d));
   check("the bridge is mcp-remote pointed at our server",
@@ -299,7 +299,7 @@ check("a malformed key is rejected before anything is written",
   const code = join(dir, "claude.json");
   writeFileSync(code, "{}");
   addToConfig(code, TOKEN, { clientId: "claude-code" });
-  const c = JSON.parse(readFileSync(code, "utf8")).mcpServers.somar;
+  const c = JSON.parse(readFileSync(code, "utf8")).mcpServers.Somar;
   check("Claude Code still gets the remote shape",
         c.url === MCP_URL && c.command === undefined, JSON.stringify(c));
 }

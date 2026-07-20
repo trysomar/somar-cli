@@ -78,7 +78,7 @@ export function serverEntry(accessToken, clientId = "remote") {
  * Returns what happened — a config we could not parse is reported, never
  * overwritten, because clobbering someone's MCP setup is unforgivable.
  */
-export function addToConfig(path, apiKey, { name = "somar", clientId = "remote" } = {}) {
+export function addToConfig(path, apiKey, { name = "Somar", clientId = "remote" } = {}) {
   let config = {};
   if (existsSync(path)) {
     const raw = readFileSync(path, "utf8");
@@ -109,7 +109,7 @@ export function addToConfig(path, apiKey, { name = "somar", clientId = "remote" 
   return { ok: true, updated: existed };
 }
 
-export function removeFromConfig(path, { name = "somar" } = {}) {
+export function removeFromConfig(path, { name = "Somar" } = {}) {
   if (!existsSync(path)) return { ok: false, reason: "no config" };
   let config;
   try { config = JSON.parse(readFileSync(path, "utf8") || "{}"); }
