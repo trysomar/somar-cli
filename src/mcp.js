@@ -40,7 +40,33 @@ function isPlainObject(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-export function serverEntry(accessToken) {
+/**
+ * Clients disagree about what an MCP server IS.
+ *
+ * Claude Code, Cursor, Windsurf and VS Code accept a REMOTE server: a url and
+ * headers, spoken over HTTP. Claude Desktop accepts only a STDIO server — a
+ * command it launches — and skips anything else with
+ *
+ *   "The following entries ... are not valid MCP server configurations"
+ *
+ * which is precisely what it said. So Desktop gets the same server through
+ * `mcp-remote`, a small stdio-to-HTTP bridge run via npx.
+ *
+ * The token goes in `env`, not in the argument list. mcp-remote's --header
+ * parsing splits on spaces, so "Authorization: Bearer sk_..." arrives mangled;
+ * passing "Authorization:${TOKEN}" and putting "Bearer sk_..." in the
+ * environment is the documented way around it. It also keeps the credential
+ * out of the process argument list, where `ps` would show it to any other
+ * program on the machine.
+ */
+export function serverEntry(accessToken, clientId = "remote") {
+  if (clientId === "claude-desktop") {
+    return {
+      command: "npx",
+      args: ["-y", "mcp-remote", MCP_URL, "--header", "Authorization:${SOMAR_AUTH}"],
+      env: { SOMAR_AUTH: `Bearer ${accessToken}` },
+    };
+  }
   return {
     url: MCP_URL,
     headers: { Authorization: `Bearer ${accessToken}` },
@@ -52,7 +78,7 @@ export function serverEntry(accessToken) {
  * Returns what happened — a config we could not parse is reported, never
  * overwritten, because clobbering someone's MCP setup is unforgivable.
  */
-export function addToConfig(path, apiKey, { name = "somar" } = {}) {
+export function addToConfig(path, apiKey, { name = "somar", clientId = "remote" } = {}) {
   let config = {};
   if (existsSync(path)) {
     const raw = readFileSync(path, "utf8");
@@ -77,7 +103,7 @@ export function addToConfig(path, apiKey, { name = "somar" } = {}) {
     config.mcpServers = {};
   }
   const existed = name in config.mcpServers;
-  config.mcpServers[name] = serverEntry(apiKey);
+  config.mcpServers[name] = serverEntry(apiKey, clientId);
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, JSON.stringify(config, null, 2) + "\n");
   return { ok: true, updated: existed };

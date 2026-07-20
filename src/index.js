@@ -212,7 +212,7 @@ async function mcp(args) {
     return;
   }
   for (const client of clients) {
-    const r = addToConfig(client.path, apiKey);
+    const r = addToConfig(client.path, apiKey, { clientId: client.id });
     r.ok ? ok(`${r.updated ? "updated" : "connected"} ${c.bold(client.label)}`) : skip(`${client.label}: ${r.reason}`);
   }
   console.log(`\n  ${c.dim(MCP_URL)}\n`);

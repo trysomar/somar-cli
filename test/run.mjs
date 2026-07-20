@@ -14,7 +14,7 @@ import { envVarFor, envFileFor, initFileFor, initSnippet,
          writeIfAbsent, upsertEnv, ensureGitignored } from "../src/codegen.js";
 import { productSignals, proposeEvents } from "../src/events.js";
 import { auditEvents } from "../src/audit.js";
-import { addToConfig, removeFromConfig, serverEntry } from "../src/mcp.js";
+import { addToConfig, removeFromConfig, serverEntry, MCP_URL } from "../src/mcp.js";
 
 let failures = 0;
 const check = (label, cond, detail = "") => {
@@ -269,6 +269,39 @@ check("a malformed key is rejected before anything is written",
   writeFileSync(cfg2, JSON.stringify({ mcpServers: [{ something: 1 }] }));
   const r2 = addToConfig(cfg2, "somar_sk_" + "a".repeat(64));
   check("a non-empty array is refused rather than discarded", r2.ok === false, r2.reason);
+}
+
+
+// ── Claude Desktop needs a STDIO server, not a remote one ──────────────────
+// It rejects {url, headers} outright: "The following entries ... are not valid
+// MCP server configurations and were skipped: somar". Found by reading that
+// message on a real machine, after the entry was finally being written at all.
+{
+  const dir = mkdtempSync(join(tmpdir(), "somar-shapes-"));
+  const TOKEN = "somar_sk_" + "a".repeat(64);
+
+  const desktop = join(dir, "claude_desktop_config.json");
+  writeFileSync(desktop, "{}");
+  addToConfig(desktop, TOKEN, { clientId: "claude-desktop" });
+  const d = JSON.parse(readFileSync(desktop, "utf8")).mcpServers.somar;
+  check("Claude Desktop gets a stdio command, not a url",
+        d.command === "npx" && d.url === undefined, JSON.stringify(d));
+  check("the bridge is mcp-remote pointed at our server",
+        d.args.includes("mcp-remote") && d.args.includes(MCP_URL));
+
+  // The credential must not sit in the argument list, where `ps` shows it to
+  // every other process on the machine.
+  check("the token is in env, never in argv",
+        d.env?.SOMAR_AUTH === `Bearer ${TOKEN}`
+          && !d.args.some((a) => a.includes(TOKEN)),
+        JSON.stringify(d.args));
+
+  const code = join(dir, "claude.json");
+  writeFileSync(code, "{}");
+  addToConfig(code, TOKEN, { clientId: "claude-code" });
+  const c = JSON.parse(readFileSync(code, "utf8")).mcpServers.somar;
+  check("Claude Code still gets the remote shape",
+        c.url === MCP_URL && c.command === undefined, JSON.stringify(c));
 }
 
 rmSync(root, { recursive: true, force: true });
