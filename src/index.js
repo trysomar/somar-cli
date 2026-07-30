@@ -27,6 +27,7 @@ import {
 import { productSignals, proposeEvents } from "./events.js";
 import { auditEvents } from "./audit.js";
 import { installedClients, addToConfig, removeFromConfig, MCP_URL, ACCESS_TOKEN_RE } from "./mcp.js";
+import { bridge } from "./bridge.js";
 
 const c = {
   bold: (s) => `\x1b[1m${s}\x1b[0m`,
@@ -227,12 +228,20 @@ ${c.bold("somar")} — product analytics, set up in one command
   ${c.cyan("npx @somar-labs/cli audit")}           check the instrumentation you already have
   ${c.cyan("npx @somar-labs/cli mcp add")}         connect your AI client to your Somar data
   ${c.cyan("npx @somar-labs/cli mcp remove")}      disconnect it
+  ${c.cyan("npx @somar-labs/cli bridge")}          run a Somar Code session's tools on THIS machine
 
 Options
   --api-key=somar_pk_…    use this key instead of asking
   --install-dir=path      set up a different directory
   --no-install            don't run the package manager
   --no-mcp                don't touch AI client configs
+
+bridge options
+  --pairing-code=XXXXXX   the one-time code shown when you start a local session (or SOMAR_PAIRING_CODE)
+  --control-url=…         the Somar sandbox control plane (or SOMAR_BRIDGE_URL)
+  --dir=path              which directory to share (default: the current one)
+  --allow-any-command     let the agent run commands outside the read-only allow-list
+  --version=vX.Y.Z        pin the bridge binary (default: latest somar-sandbox release)
 `;
 
 const args = parseArgs(process.argv.slice(2));
@@ -243,6 +252,7 @@ try {
   else if (command === "setup") await setup(args);
   else if (command === "audit") audit(args);
   else if (command === "mcp") await mcp(args);
+  else if (command === "bridge") await bridge(args);
   else {
     fail(`unknown command: ${command}`);
     console.log(HELP);

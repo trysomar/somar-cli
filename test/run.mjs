@@ -15,6 +15,7 @@ import { envVarFor, envFileFor, initFileFor, initSnippet,
 import { productSignals, proposeEvents } from "../src/events.js";
 import { auditEvents } from "../src/audit.js";
 import { addToConfig, removeFromConfig, serverEntry, MCP_URL } from "../src/mcp.js";
+import { bridge } from "../src/bridge.js";
 
 let failures = 0;
 const check = (label, cond, detail = "") => {
@@ -302,6 +303,52 @@ check("a malformed key is rejected before anything is written",
   const c = JSON.parse(readFileSync(code, "utf8")).mcpServers.Somar;
   check("Claude Code still gets the remote shape",
         c.url === MCP_URL && c.command === undefined, JSON.stringify(c));
+}
+
+// ── Local bridge launcher ───────────────────────────────────────────────────
+// `bridge()` is a thin launcher over the real `somar-bridge` Go binary
+// (somar-sandbox/cmd/bridge) — the security boundary lives there and is tested
+// there. What belongs to THIS suite is the contract every command in this CLI
+// keeps: never a stack trace at the user, and no network call before the
+// arguments are known to be usable. Both paths below exit before any fetch.
+{
+  group("Local bridge — argument validation, before any network call");
+
+  // A missing pairing code is the most common way this command is run wrong
+  // (copy-pasted the wrong line from the terminal), so it has to fail with
+  // words a human wrote, not an unhandled rejection.
+  await (async () => {
+    let threw = false;
+    const savedExit = process.exitCode;
+    process.exitCode = undefined;
+    try {
+      await bridge({ _: ["bridge"], flags: {} });
+    } catch {
+      threw = true;
+    }
+    check("no pairing code fails cleanly, not with a thrown error",
+          !threw && process.exitCode === 1);
+    process.exitCode = savedExit;
+  })();
+
+  // A pairing code with no control-plane URL must fail the same clean way —
+  // and must NOT have attempted a fetch in between (there is no code path
+  // between these two checks and a network call, but the ordering matters:
+  // catching a missing pairing code before touching the network is what makes
+  // "pasted a stray flag" fail in under a second instead of after a timeout).
+  await (async () => {
+    let threw = false;
+    const savedExit = process.exitCode;
+    process.exitCode = undefined;
+    try {
+      await bridge({ _: ["bridge"], flags: { "pairing-code": "ABC123" } });
+    } catch {
+      threw = true;
+    }
+    check("a pairing code with no control-url fails cleanly, not with a thrown error",
+          !threw && process.exitCode === 1);
+    process.exitCode = savedExit;
+  })();
 }
 
 rmSync(root, { recursive: true, force: true });
